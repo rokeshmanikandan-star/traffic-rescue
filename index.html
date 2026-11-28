@@ -212,8 +212,8 @@
   @keyframes rot { 0%,25% { transform:rotate(-90deg) } 60%,100% { transform:rotate(0) } }
   #rotate { display:none !important; }
   @media (orientation:landscape) and (max-height:520px) { #rotate { display:flex !important; } }
-  #tbar { position:absolute; left:0; right:0; top:0; height:6px; background:rgba(0,0,0,.35); z-index:6; }
-  #tfill { display:block; height:100%; width:100%; background:#4cd964; border-radius:0 3px 3px 0; }
+  #tbar { position:absolute; left:14px; right:14px; top:calc(env(safe-area-inset-top,0px) + 8px); height:9px; border-radius:5px; overflow:hidden; background:rgba(0,0,0,.45); box-shadow:0 0 0 1px rgba(255,255,255,.18); z-index:6; }
+  #tfill { display:block; height:100%; width:100%; background:#4cd964; border-radius:5px; }
   #dock { position:absolute; z-index:5; display:flex; flex-direction:column; gap:6px; color:#fff; font-family:var(--f); pointer-events:none; }
   #dock .box { background:rgba(15,23,34,.72); border-radius:12px; padding:6px 10px; box-shadow:0 2px 6px rgba(0,0,0,.35); }
   .mrow { display:flex; align-items:center; gap:7px; font-size:13px; line-height:1.9; white-space:nowrap; }
@@ -234,7 +234,7 @@
   }
   /* Portrait: top bar + big GO at the bottom, board in the middle */
   @media (orientation:portrait) {
-    .hudtl, .hudtr, #status { margin-top:var(--ts,0px); }
+    .hudtl, .hudtr, #status { margin-top:calc(var(--ts,0px) + 18px + env(safe-area-inset-top,0px)); }
     #dock, .hudr, .hudbl, .hintb, #hint { margin-bottom:var(--bs,0px); }
     #home { flex-direction:column; gap:12px; padding:16px; }
     #home .hr { max-width:340px; }
