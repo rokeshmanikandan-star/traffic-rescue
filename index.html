@@ -209,8 +209,9 @@
   #rotate { position:fixed; inset:0; z-index:100; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px;
     background:#0f1722; color:#fff; text-align:center; font-family:var(--f); font-size:22px; letter-spacing:1px; }
   #rotate .ph { font-size:70px; animation:rot 2.2s ease-in-out infinite; }
-  @keyframes rot { 0%,25% { transform:rotate(0) } 60%,100% { transform:rotate(-90deg) } }
+  @keyframes rot { 0%,25% { transform:rotate(-90deg) } 60%,100% { transform:rotate(0) } }
   #rotate { display:none !important; }
+  @media (orientation:landscape) and (max-height:520px) { #rotate { display:flex !important; } }
   #tbar { position:absolute; left:0; right:0; top:0; height:6px; background:rgba(0,0,0,.35); z-index:6; }
   #tfill { display:block; height:100%; width:100%; background:#4cd964; border-radius:0 3px 3px 0; }
   #dock { position:absolute; z-index:5; display:flex; flex-direction:column; gap:6px; color:#fff; font-family:var(--f); pointer-events:none; }
@@ -369,7 +370,7 @@
 <div id="picker"><div class="card"><h2>Choose your avatar</h2><div id="avGrid"></div><div class="row"><button id="btnPickClose" class="ghost">Close</button></div></div></div>
 <div id="toast"></div>
 
-<div id="rotate"><div class="ph">📱</div><div>Turn your phone sideways<br>to play</div></div>
+<div id="rotate"><div class="ph">📱</div><div>Turn your phone upright<br>to play</div></div>
 
 <div id="adov"><div class="adbox"><div class="adtag">AD</div><h3>Rewarded ad</h3><p>Your ad plays here.<br>Watch it to the end to unlock a hint.</p><div class="adbar"><i id="adFill"></i></div><div id="adTime">5</div><button id="adClose">Close</button></div></div>
 <div id="overlay">
@@ -1239,7 +1240,7 @@
   });
   $('btnModesBack').addEventListener('click', function () { show('home'); });
   $('btnPlay').addEventListener('click', function () {
-    try { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); if (window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* ignore */ }
+    try { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); if (window.screen.orientation && window.screen.orientation.lock) window.screen.orientation.lock('portrait').catch(function () {}); } catch (e) { /* ignore */ }
     show('modes');
   });
   $('btnHome').addEventListener('click', function () { show('modes'); });
@@ -2357,6 +2358,7 @@
   buildLevels();
   requestAnimationFrame(frame);
 })();
+try { document.addEventListener('click', function f() { document.removeEventListener('click', f); if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); }); } catch (e) {}
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
