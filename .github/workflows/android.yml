@@ -33,9 +33,10 @@ jobs:
           S=android/app/src/main/res/values/styles.xml
           sed -i 's#</style>#<item name="android:windowFullscreen">true</item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item></style>#' $S
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          pip install pillow
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             n=${d%%:*}; px=${d##*:}
-            convert icon-512.png -resize ${px}x${px} android/app/src/main/res/mipmap-$n/ic_launcher.png
+            python3 -c "from PIL import Image; Image.open('icon-512.png').resize(($px,$px)).save('android/app/src/main/res/mipmap-$n/ic_launcher.png')"
             cp android/app/src/main/res/mipmap-$n/ic_launcher.png android/app/src/main/res/mipmap-$n/ic_launcher_round.png
             rm -f android/app/src/main/res/mipmap-$n/ic_launcher_foreground.png
           done
