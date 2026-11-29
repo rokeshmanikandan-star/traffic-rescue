@@ -1321,10 +1321,12 @@
       if (portrait) {
         const sr = st.getBoundingClientRect(), top = sr.top + chh * Yf(oy / WH), bot = sr.top + chh * Yf((oy + level.rows * ts) / WH);
         const pr = (sEl.offsetParent || document.body).getBoundingClientRect();
-        sEl.style.marginTop = '0'; sEl.style.top = 'auto'; sEl.style.bottom = Math.round(pr.bottom - (top - 8)) + 'px';
-        const goT = $('btnGo').getBoundingClientRect().top;
-        let dt = bot + 10; const dh = dEl.offsetHeight; if (dt + dh > goT - 6) dt = Math.max(top + 40, goT - 6 - dh);
-        dEl.style.marginBottom = '0'; dEl.style.bottom = 'auto'; dEl.style.top = Math.round(dt - pr.top) + 'px';
+        const hB = $('btnMenu').getBoundingClientRect().bottom, goT = $('btnGo').getBoundingClientRect().top, sh = Math.max(30, sEl.offsetHeight), dh = dEl.offsetHeight;
+        // each text box floats in the middle of the free space, with clear air around it
+        let sy = (hB + top) / 2 - sh / 2; sy = Math.max(hB + 6, Math.min(sy, top - sh - 10));
+        sEl.style.marginTop = '0'; sEl.style.bottom = 'auto'; sEl.style.top = Math.round(sy - pr.top) + 'px';
+        let dy = (bot + goT) / 2 - dh / 2; dy = Math.max(bot + 10, Math.min(dy, goT - dh - 6));
+        dEl.style.marginBottom = '0'; dEl.style.bottom = 'auto'; dEl.style.top = Math.round(dy - pr.top) + 'px';
       } else {
         sEl.style.marginTop = sEl.style.top = sEl.style.bottom = ''; dEl.style.marginBottom = dEl.style.bottom = dEl.style.top = '';
       }
