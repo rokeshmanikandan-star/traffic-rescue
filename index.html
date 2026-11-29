@@ -824,7 +824,7 @@
   function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
   function SS() { return themeStars(theme); }
   function themeStars(t) { if (t === 'village') return save.stars; return save[t] || (save[t] = []); }   // old progress belongs to the Village
-  function unlocked(i) { return i === 0 || (SS()[i - 1] || 0) > 0; }
+  function unlocked(i) { return i === 0 || (SS()[i - 1] || 0) > 0 || (SS()[i] || 0) > 0; }
 
   /* ================= Screens ================= */
   function show(id) {
@@ -1078,10 +1078,11 @@
   let winCount = 0, interDue = false;
   function showBanner() { const a = AM(); if (a) a.showBanner({ adId: adId('banner'), adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 0, isTesting: ADS.test }).catch(function () {}); }
   function hideBanner() { const a = AM(); if (a) a.removeBanner().catch(function () {}); }
+  let adBusy = false;
   function afterResult(go) {   // runs go() after an interstitial when one is due (every 2nd completed level)
-    hideBanner(); const a = AM();
+    if (adBusy) return; hideBanner(); const a = AM();
     if (!interDue || !a) { go(); return; }
-    interDue = false; let done = false; const fin = function () { if (!done) { done = true; interCb = null; go(); } };
+    interDue = false; adBusy = true; $('overlay').classList.remove('show'); let done = false; const fin = function () { if (!done) { done = true; interCb = null; adBusy = false; go(); } };
     interCb = fin; setTimeout(fin, 12000);
     a.prepareInterstitial({ adId: adId('inter'), isTesting: ADS.test }).then(function () { return a.showInterstitial(); }).catch(fin);
   }
@@ -1306,9 +1307,9 @@
     show('modes');
   });
   $('btnHome').addEventListener('click', function () { show('modes'); });
-  $('ovRetry').addEventListener('click', function () { afterResult(function () { startLevel(li); }); });
+  $('ovRetry').addEventListener('click', function () { const k = li; afterResult(function () { startLevel(k); }); });
   $('ovLevels').addEventListener('click', function () { $('overlay').classList.remove('show'); afterResult(function () { show('levels'); }); });
-  $('ovNext').addEventListener('click', function () { if (li < LV_N - 1) afterResult(function () { startLevel(li + 1); }); });
+  $('ovNext').addEventListener('click', function () { if (li < LV_N - 1) { const k = li + 1; afterResult(function () { startLevel(k); }); } });
 
   /* ================= Input ================= */
   cvs.addEventListener('pointerdown', function (e) {
