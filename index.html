@@ -234,8 +234,9 @@
   }
   /* Portrait: top bar + big GO at the bottom, board in the middle */
   @media (orientation:portrait) {
-    .hudtl, .hudtr, #status { margin-top:calc(var(--ts,0px) + 18px + env(safe-area-inset-top,0px)); }
-    #dock, .hudr, .hudbl, .hintb, #hint { margin-bottom:var(--bs,0px); }
+    .hudtl, .hudtr { margin-top:calc(18px + env(safe-area-inset-top,0px)); }
+    #status { margin-top:calc(var(--ts,0px) + 18px + env(safe-area-inset-top,0px)); }
+    #dock { margin-bottom:var(--bs,0px); }
     #home { flex-direction:column; gap:12px; padding:16px; }
     #home .hr { max-width:340px; }
     #lvlGrid { grid-template-columns:repeat(3,1fr); }
@@ -243,14 +244,17 @@
     .hudtl { flex-direction:row; align-items:center; }
     #status { top:48px; width:max-content; max-width:96vw; white-space:normal; font-size:12.5px; padding:4px 10px; border-radius:10px; line-height:1.2; }
     #hint { bottom:132px; max-width:90vw; white-space:normal; display:none; }
-    #dock { left:50%; transform:translateX(-50%); bottom:128px; width:min(94vw,420px); }
+    #dock { left:50%; transform:translateX(-50%); bottom:calc(128px + (var(--u,1) - 1) * 96px); width:min(94vw,420px); }
     #missions { display:flex; justify-content:space-around; gap:8px; padding:3px 8px !important; }
     .mrow .nm { display:none; } .mrow { gap:5px; }
     .hudr { right:auto; left:50%; transform:translateX(-50%); bottom:22px; flex-direction:row-reverse; gap:18px; }
-    .go { width:96px; height:96px; font-size:28px; }
+    .go { width:calc(96px * var(--u,1)); height:calc(96px * var(--u,1)); font-size:calc(28px * var(--u,1)); }
+    .rb { width:calc(44px * var(--u,1)); height:calc(44px * var(--u,1)); }
+    .chip { font-size:calc(15px * var(--u,1)); }
+    #dock .box, #missions { font-size:calc(14px * var(--u,1)); }
     .hudr .chip { display:none; }
     .hudbl { bottom:34px; left:max(14px,env(safe-area-inset-left)); }
-    .hintb { left:auto; right:max(14px,env(safe-area-inset-right)); bottom:36px; }
+    .hintb { left:auto; right:max(14px,env(safe-area-inset-right)); bottom:36px; width:calc(58px * var(--u,1)); height:calc(58px * var(--u,1)); }
   }
 
   #overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(5,8,14,.78); z-index:20; padding:12px; }
@@ -1300,19 +1304,26 @@
       const yc = (118 + (chh - 262)) / 2, u = Math.max(0, Math.min(1, yc / chh));
       const tc = (-K + Math.sqrt(K * K + 2 * (1 - K) * u * YN)) / (1 - K);
       oy = Math.floor(Math.max(WH * 0.02, tc * WH - level.rows * ts / 2));
-      const bh0 = chh * Yf((oy + level.rows * ts) / WH) - chh * Yf(oy / WH), comp = 100 + bh0 + 26 + 40 + 150;   // HUD + board + dock + GO
-      const yc2 = Math.max(118 + bh0 / 2 - 30, (chh - comp) / 2 + 100 + bh0 / 2), u2 = Math.max(0, Math.min(1, yc2 / chh));
-      const tc2 = (-K + Math.sqrt(K * K + 2 * (1 - K) * u2 * YN)) / (1 - K);
-      oy = Math.floor(Math.max(WH * 0.02, tc2 * WH - level.rows * ts / 2));
+      // controls scale up a little on tall phones, then the board is centred between the real top bar and the real dock
+      const rs0 = document.documentElement.style; rs0.setProperty('--ts', '0px'); rs0.setProperty('--bs', '0px');
+      rs0.setProperty('--u', Math.max(1, Math.min(1.2, chh / 760)).toFixed(3));
+      const sr0 = st.getBoundingClientRect(), hudB = $('btnMenu').getBoundingClientRect().bottom + 4, goT = $('btnGo').getBoundingClientRect().top - 6;
+      const stH = Math.max(30, $('status').offsetHeight), dkH = $('dock').offsetHeight;
+      const bh1 = chh * Yf((oy + level.rows * ts) / WH) - chh * Yf(oy / WH);
+      const clH = stH + 10 + bh1 + 12 + dkH, clT = hudB + Math.max(0, (goT - hudB - clH) / 2);
+      const yc3 = clT + stH + 10 + bh1 / 2 - sr0.top, u3 = Math.max(0, Math.min(1, yc3 / chh));
+      const tc3 = (-K + Math.sqrt(K * K + 2 * (1 - K) * u3 * YN)) / (1 - K);
+      oy = Math.floor(Math.max(WH * 0.02, tc3 * WH - level.rows * ts / 2));
     }
-    {   // portrait: pull the top bar and the bottom controls in towards the board (measured, never overlaps)
+    {   // status line hugs the top of the map, the mission chips hug the bottom of it
       const rs = document.documentElement.style; rs.setProperty('--ts', '0px'); rs.setProperty('--bs', '0px');
       let ts0 = 0, bs0 = 0;
       if (portrait) {
         const sr = st.getBoundingClientRect(), top = sr.top + chh * Yf(oy / WH), bot = sr.top + chh * Yf((oy + level.rows * ts) / WH);
-        const stB = $('status').getBoundingClientRect().bottom, dkT = $('dock').getBoundingClientRect().top;
-        ts0 = Math.max(0, Math.min(70, Math.floor(top - 12 - stB)));
-        bs0 = Math.max(0, Math.min(70, Math.floor(dkT - (bot + 14))));
+        const stB = $('status').getBoundingClientRect().bottom, stT = $('status').getBoundingClientRect().top, dkT = $('dock').getBoundingClientRect().top, hB = $('btnMenu').getBoundingClientRect().bottom;
+        ts0 = Math.max(0, Math.min(200, Math.floor(top - 8 - stB)));
+        bs0 = Math.max(0, Math.min(200, Math.floor(dkT - (bot + 10))));
+        if (stT + ts0 < hB) ts0 = Math.max(0, Math.floor(hB - stT));
       }
       rs.setProperty('--ts', ts0 + 'px'); rs.setProperty('--bs', bs0 + 'px');
     }
