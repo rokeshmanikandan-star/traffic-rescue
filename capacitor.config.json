@@ -1,0 +1,7 @@
+{
+  "appId": "com.rokesh.trafficrescue",
+  "appName": "Traffic Rescue",
+  "webDir": "www",
+  "backgroundColor": "#0f1722",
+  "android": { "allowMixedContent": false }
+}
