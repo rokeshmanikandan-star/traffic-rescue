@@ -26,8 +26,10 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-      - name: Portrait, fullscreen and icon
+      - name: Portrait, fullscreen, AdMob and icon
         run: |
+          sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
+          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' android/app/src/main/AndroidManifest.xml
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's/<activity /<activity android:screenOrientation="portrait" /' $M
           S=android/app/src/main/res/values/styles.xml

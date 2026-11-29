@@ -148,6 +148,7 @@
   #pmenu button.mb { display:flex; align-items:center; justify-content:center; }
   #privacy { overflow:hidden; justify-content:flex-start; padding:0; align-items:stretch; background:#0d1626; }
   .legal { color:#dfe7ff; font-family:Roboto,Arial,sans-serif; font-size:14px; line-height:1.55; } .legal h2 { display:none; } .legal h3 { color:#ffd23f; font-size:15px; margin:16px 0 4px; letter-spacing:0; text-transform:none; } .legal .d { color:#8fa0c8; font-size:12px; margin:0 0 6px; } .legal a { color:#7fd0ff; }
+  #offline { position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; background:rgba(5,8,14,.94); } #offline.show { display:flex; } #offline button { display:block; width:100%; margin-top:12px; font-family:Roboto,Arial,sans-serif; font-weight:800; font-size:16px; letter-spacing:0; }
   #pmenu, #how { position:fixed; inset:0; z-index:94; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.72); }
   #pmenu.show, #how.show { display:flex; }
   #pmenu button, #how button { display:block; width:100%; margin-top:9px; font-family:Roboto,Arial,sans-serif; font-weight:800; font-size:16px; letter-spacing:0; }
@@ -286,7 +287,7 @@
   <button id="pmProfile" class="mb">👤 Profile</button>
   <button id="pmHome" class="mb">🏠 Home</button></div></div>
 <div id="privacy" class="screen"><div class="phead"><button id="btnPrivBack">&larr;</button><h2>Privacy</h2></div><div class="pscroll"><div class="pbody legal"><h2>Privacy Policy</h2><p class="d">Traffic Rescue · by CoinForge Games · Last updated: 29 November 2026</p>
-<h3>1. Summary</h3><p>Traffic Rescue is an offline puzzle game. We do not ask you to create an account and we do not collect your name, address, phone number or contacts. Your game progress is stored only on your own device.</p>
+<h3>1. Summary</h3><p>Traffic Rescue is an online puzzle game that needs an internet connection (for example to show ads). We do not ask you to create an account and we do not collect your name, address, phone number or contacts. Your game progress is stored only on your own device.</p>
 <h3>2. Information stored on your device</h3><p>Your player name, avatar, stars, coins, purchases made with in-game coins, and settings (music, sound, vibration) are saved locally on your phone. If you clear the app data or uninstall the game, this information is deleted. It is never sent to us.</p>
 <h3>3. Advertising</h3><p>The game offers optional rewarded video ads (for example, to get a hint). Ads are provided by Google AdMob. AdMob may collect and use your device's advertising ID, IP address and general device information to show ads and measure performance, as described in <b>Google's Privacy Policy</b> (policies.google.com/privacy). You can reset or disable your advertising ID in your phone's Google settings.</p>
 <h3>4. Sign-in (optional, future)</h3><p>A future version may offer optional "Sign in with Google" to back up your progress. If you choose to use it, Google will share your basic profile (name and email) with the game for that purpose only.</p>
@@ -304,6 +305,7 @@
   </div>
   <div class="hdots" id="hDots"><i class="on"></i><i></i><i></i><i></i></div>
   <button id="hOk" class="ok">Got it</button></div></div>
+<div id="offline"><div class="adbox"><div style="font-size:54px">📡</div><h3>No internet</h3><p>Traffic Rescue needs an internet connection.<br>Please turn on Wi-Fi or mobile data to play.</p><button id="offTry" class="ok">Try again</button></div></div>
 <div id="buy"><div class="adbox"><h3 id="bTitle">Unlock</h3><p id="bMsg"></p><button id="bYes" class="ok">Unlock</button><button id="bNo" class="x">Cancel</button></div></div>
 <div id="home" class="screen show">
   <div id="homeBg"></div>
@@ -1048,6 +1050,41 @@
      On the phone app, set window.TRAds.showRewarded(onReward, onFail) to your real ad SDK (AdMob).
      In the browser a 5-second placeholder ad is shown instead. */
   window.TRAds = window.TRAds || {};
+  /* ---- AdMob (Android app). TEST ads while ADS.test is true; set it to false before the real release. ---- */
+  const ADS = {
+    test: true,
+    real: { banner: 'ca-app-pub-6393342584134394/4866717122', inter: 'ca-app-pub-6393342584134394/4667406571', reward: 'ca-app-pub-6393342584134394/7455679453' },
+    demo: { banner: 'ca-app-pub-3940256099942544/6300978111', inter: 'ca-app-pub-3940256099942544/1033173712', reward: 'ca-app-pub-3940256099942544/5224354917' }
+  };
+  function adId(k) { return (ADS.test ? ADS.demo : ADS.real)[k]; }
+  function AM() { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.AdMob ? C.Plugins.AdMob : null; }
+  let rewardCb = null, interCb = null, rewardedOk = false;
+  function initAds() {
+    const a = AM(); if (!a) return;
+    a.initialize({ initializeForTesting: ADS.test }).catch(function () {});
+    a.addListener('onRewardedVideoAdReward', function () { rewardedOk = true; });
+    a.addListener('onRewardedVideoAdDismissed', function () { const c = rewardCb; rewardCb = null; if (c) (rewardedOk ? c[0] : c[1])(); });
+    a.addListener('onRewardedVideoAdFailedToLoad', function () { const c = rewardCb; rewardCb = null; if (c) { flash('No ad available right now. Try again in a moment.'); c[1](); } });
+    a.addListener('onRewardedVideoAdFailedToShow', function () { const c = rewardCb; rewardCb = null; if (c) c[1](); });
+    ['onInterstitialAdDismissed', 'onInterstitialAdFailedToLoad', 'onInterstitialAdFailedToShow'].forEach(function (ev) {
+      a.addListener(ev, function () { const c = interCb; interCb = null; if (c) c(); });
+    });
+    window.TRAds.showRewarded = function (onReward, onFail) {
+      rewardedOk = false; rewardCb = [onReward, onFail];
+      a.prepareRewardVideoAd({ adId: adId('reward'), isTesting: ADS.test }).then(function () { return a.showRewardVideoAd(); }).catch(function () { const c = rewardCb; rewardCb = null; if (c) { flash('No ad available right now. Try again in a moment.'); c[1](); } });
+    };
+  }
+  document.addEventListener('deviceready', initAds); window.addEventListener('load', function () { setTimeout(initAds, 300); });
+  let winCount = 0, interDue = false;
+  function showBanner() { const a = AM(); if (a) a.showBanner({ adId: adId('banner'), adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 0, isTesting: ADS.test }).catch(function () {}); }
+  function hideBanner() { const a = AM(); if (a) a.removeBanner().catch(function () {}); }
+  function afterResult(go) {   // runs go() after an interstitial when one is due (every 2nd completed level)
+    hideBanner(); const a = AM();
+    if (!interDue || !a) { go(); return; }
+    interDue = false; let done = false; const fin = function () { if (!done) { done = true; interCb = null; go(); } };
+    interCb = fin; setTimeout(fin, 12000);
+    a.prepareInterstitial({ adId: adId('inter'), isTesting: ADS.test }).then(function () { return a.showInterstitial(); }).catch(fin);
+  }
   let adTimer = null;
   function showRewarded(onReward, onFail) {
     if (typeof window.TRAds.showRewarded === 'function') { window.TRAds.showRewarded(onReward, onFail); return; }
@@ -1136,6 +1173,7 @@
       earned = gain * 10 + (gain === 0 ? 2 : 0) + (prev === 0 ? 5 : 0);
       if (stars > prev) SS()[li] = stars;
       PR().coins += earned;
+      winCount++; interDue = winCount % 2 === 0;
       writeSave(); sfx.win(); vibe(60);
     } else { sfx.crash(); vibe(200); }
     setTimeout(function () {
@@ -1146,7 +1184,7 @@
         ? 'Used ' + used + ' barrier' + (used === 1 ? '' : 's') + '. ' + (stars < 3 ? 'Can you do it with ' + level.par + '?' : 'Perfect!') + '  +' + earned + ' coins'
         : evText(ev);
       $('ovNext').style.display = won && li < LV_N - 1 ? '' : 'none';
-      $('overlay').classList.add('show');
+      $('overlay').classList.add('show'); showBanner();
     }, won ? 500 : 900);
   }
 
@@ -1160,6 +1198,8 @@
   });
   $('btnReset').addEventListener('click', function () { if (level) startLevel(li); });
   function fillUi() { Array.prototype.forEach.call(document.querySelectorAll('img[data-ui]'), function (e) { e.src = UI2[e.getAttribute('data-ui')]; }); }
+  function netCheck() { const off = navigator.onLine === false; $('offline').classList.toggle('show', off); if (off) { try { $('pmenu').classList.remove('show'); } catch (e) { /* ignore */ } } }
+  window.addEventListener('online', netCheck); window.addEventListener('offline', netCheck); $('offTry').addEventListener('click', netCheck); setTimeout(netCheck, 500);
   let menuPrev = null;
   function syncMenu() { const p = PR(); $('pmMusic').checked = musicOn(); $('pmSound').checked = !!p.sound; $('pmVibe').checked = !!p.vibe; }
   function closeMenu() { $('pmenu').classList.remove('show'); if (menuPrev === 'run' && mode === 'paused') mode = 'run'; menuPrev = null; setGo(); }
@@ -1266,9 +1306,9 @@
     show('modes');
   });
   $('btnHome').addEventListener('click', function () { show('modes'); });
-  $('ovRetry').addEventListener('click', function () { startLevel(li); });
-  $('ovLevels').addEventListener('click', function () { $('overlay').classList.remove('show'); show('levels'); });
-  $('ovNext').addEventListener('click', function () { if (li < LV_N - 1) startLevel(li + 1); });
+  $('ovRetry').addEventListener('click', function () { afterResult(function () { startLevel(li); }); });
+  $('ovLevels').addEventListener('click', function () { $('overlay').classList.remove('show'); afterResult(function () { show('levels'); }); });
+  $('ovNext').addEventListener('click', function () { if (li < LV_N - 1) afterResult(function () { startLevel(li + 1); }); });
 
   /* ================= Input ================= */
   cvs.addEventListener('pointerdown', function (e) {
