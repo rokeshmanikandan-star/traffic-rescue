@@ -239,6 +239,7 @@
   }
   /* Portrait: top bar + big GO at the bottom, board in the middle */
   @media (orientation:portrait) {
+    .hudr, .hudbl, .hintb { margin-bottom:env(safe-area-inset-bottom,0px); }
     .hudtl, .hudtr { margin-top:calc(18px + env(safe-area-inset-top,0px)); }
     #status { margin-top:calc(var(--ts,0px) + 18px + env(safe-area-inset-top,0px)); }
     #dock { margin-bottom:var(--bs,0px); }
